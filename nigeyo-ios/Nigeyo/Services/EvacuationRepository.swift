@@ -11,9 +11,19 @@ struct EvacuationSite: Codable, Equatable, Hashable, Sendable, Identifiable {
     var longitude: Double
     var supportsEarthquake: Bool
     var supportsTsunami: Bool
+    /// GSI hazard columns as bits (scripts/import-evacuation-sites.mjs HAZARD_BITS); absent in older saved data.
+    var hazardFlags: Int?
     var notes: String?
 
+    /// The eight hazard categories a GSI site can be designated for.
+    enum HazardKind: Int, CaseIterable, Sendable {
+        case flood = 1, landslide = 2, stormSurge = 4, earthquake = 8, tsunami = 16, largeFire = 32, inlandFlood = 64, volcano = 128
+    }
+
     func supports(_ hazard: Hazard) -> Bool { hazard == .tsunami ? supportsTsunami : supportsEarthquake }
+    func supports(_ kind: HazardKind) -> Bool { flags & kind.rawValue != 0 }
+    var hazardKinds: [HazardKind] { HazardKind.allCases.filter(supports) }
+    private var flags: Int { hazardFlags ?? ((supportsEarthquake ? 8 : 0) | (supportsTsunami ? 16 : 0)) }
     var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
 }
 
@@ -72,15 +82,21 @@ actor EvacuationRepository {
     /// Hazard-compatible sites within 100 km, nearest first (ties by id). Nothing farther is
     /// presented as "nearby" (spec §14.3).
     func nearest(latitude: Double, longitude: Double, hazard: Hazard, limit: Int) throws -> [SiteDistance] {
+        try nearest(latitude: latitude, longitude: longitude, radius: Self.searchRadius, limit: limit) { $0.supports(hazard) }
+    }
+
+    /// Sites matching `include` within `radius` metres, nearest first (ties by id).
+    func nearest(latitude: Double, longitude: Double, radius: Double, limit: Int,
+                 where include: @Sendable (EvacuationSite) -> Bool) throws -> [SiteDistance] {
         let all = try load()
         // Cheap bounding box before the exact distance.
-        let dLat = Self.searchRadius / 111_000
-        let dLon = Self.searchRadius / max(1, 111_000 * cos(latitude * .pi / 180))
+        let dLat = radius / 111_000
+        let dLon = radius / max(1, 111_000 * cos(latitude * .pi / 180))
         var hits: [SiteDistance] = []
-        for site in all where site.supports(hazard) && abs(site.latitude - latitude) <= dLat && abs(site.longitude - longitude) <= dLon {
+        for site in all where abs(site.latitude - latitude) <= dLat && abs(site.longitude - longitude) <= dLon && include(site) {
             if Task.isCancelled { throw CancellationError() }
             let d = Geo.haversine(latitude, longitude, site.latitude, site.longitude)
-            if d <= Self.searchRadius { hits.append(SiteDistance(site: site, meters: d)) }
+            if d <= radius { hits.append(SiteDistance(site: site, meters: d)) }
         }
         hits.sort { $0.meters != $1.meters ? $0.meters < $1.meters : $0.site.id < $1.site.id }
         return Array(hits.prefix(limit))

@@ -1,5 +1,6 @@
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { DeleteItemCommand, DynamoDBClient, GetItemCommand, PutItemCommand, QueryCommand, TransactWriteItemsCommand } from "@aws-sdk/client-dynamodb";
+import { Conflict } from "./community.mjs";
 
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 const conditionalFailure = (error) => error.name === "ConditionalCheckFailedException" ||
@@ -18,6 +19,42 @@ export function enrollment(bootstrap) {
 
 export function authorized(record, credential) {
   return !!record && timingSafeEqual(Buffer.from(record.credentialHash), Buffer.from(digest(credential)));
+}
+
+/// Generic revisioned records for aws/community.mjs (same table, its own kinds).
+export function dynamoRecords(tableName, client = new DynamoDBClient({})) {
+  return {
+    async get(kind, id) {
+      const { Item } = await client.send(new GetItemCommand({ TableName: tableName, Key: key(kind, id), ConsistentRead: true }));
+      return Item && { data: JSON.parse(Item.data.S), revision: Item.revision.S };
+    },
+    async put(kind, id, data, expected) {
+      try {
+        await client.send(new PutItemCommand({
+          TableName: tableName,
+          Item: { ...key(kind, id), data: { S: JSON.stringify(data) }, revision: { S: randomUUID() },
+            ...(data.expiresAt && { expiresAt: { N: String(data.expiresAt) } }) },
+          ...(expected ? { ConditionExpression: "revision = :revision", ExpressionAttributeValues: { ":revision": { S: expected } } }
+            : { ConditionExpression: "attribute_not_exists(id)" }),
+        }));
+      } catch (error) {
+        if (conditionalFailure(error)) throw new Conflict();
+        throw error;
+      }
+    },
+    remove: (kind, id) => client.send(new DeleteItemCommand({ TableName: tableName, Key: key(kind, id) })),
+    async list(kind) {
+      const entries = [];
+      let start;
+      do {
+        const page = await client.send(new QueryCommand({ TableName: tableName, KeyConditionExpression: "kind = :kind",
+          ExpressionAttributeValues: { ":kind": { S: kind } }, ConsistentRead: true, ExclusiveStartKey: start }));
+        for (const item of page.Items ?? []) entries.push([item.id.S, JSON.parse(item.data.S)]);
+        start = page.LastEvaluatedKey;
+      } while (start);
+      return entries;
+    },
+  };
 }
 
 export function installationStore(tableName, client = new DynamoDBClient({})) {

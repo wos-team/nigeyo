@@ -6,14 +6,14 @@
   "inputSha256": "0cba6a34eed2ea0180834dacdd161cf8f42a48e98dd1351ceec81a13f837ea88",
   "encoding": "utf-8",
   "inputRows": 115913,
-  "adoptedRows": 103075,
+  "adoptedRows": 115913,
   "excluded": {
     "missingName": 0,
     "invalidCoordinate": 0,
-    "noEarthquakeOrTsunami": 12838,
+    "noHazard": 0,
     "duplicate": 0
   },
   "supportsEarthquake": 88618,
   "supportsTsunami": 40642,
-  "outputSha256": "a670d8a32eedf099e7f73b4761f1ae2fb1c2abecd96e8eb089a76b557adb898e"
+  "outputSha256": "61c6202ce8b5444dc5bd4e02bcf2e64a639078043e8de078d83c1eb355acd4a4"
 }

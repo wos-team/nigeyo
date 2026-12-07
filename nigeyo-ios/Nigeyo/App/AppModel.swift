@@ -6,6 +6,9 @@ import UIKit
 
 enum HomeRoute: Hashable {
     case practice, settings, language, savedPlaces, lockScreen, shortcuts, languageUpdate, demo, privacy, deleteData, diagnostics, redoPlaces
+    case hazardGuides, hazardGuide(GuideHazard), helpCards, helpQR, disasterMap, offlineMaps
+    case family, familyCode, familyInvite(String), familyMeeting(String), familyMap, sos, familyAlert(String)
+    case reports, newReport
 }
 
 enum HomeNotice: Equatable { case missingSession }
@@ -25,6 +28,9 @@ final class AppModel {
     private(set) var session: GuideSession?
     private(set) var languages: [LanguageInfo] = []
     private(set) var strings: Strings = .empty
+    /// Japanese package, for help cards shown to helpers whatever the app language is.
+    private(set) var japaneseStrings: Strings = .empty
+    let community = CommunityModel()
     private(set) var connection: ConnectionState = .disconnected
     private(set) var notificationAuthorization: NotificationAuthorization = .notDetermined
     private(set) var liveActivitiesEnabled = true
@@ -95,6 +101,9 @@ final class AppModel {
         if let pkg = await services.registry.package(for: settings.language) {
             if pkg.languageId != settings.language { settings.language = pkg.languageId } // unknown → en
             strings = Strings(languageId: pkg.languageId, table: pkg.strings, isRTL: pkg.direction == "rtl")
+        }
+        if let ja = await services.registry.package(for: LanguageID("ja")) {
+            japaneseStrings = Strings(languageId: ja.languageId, table: ja.strings)
         }
     }
 

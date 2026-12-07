@@ -41,6 +41,11 @@ Parameters:
     Type: String
     Default: ''
     AllowedPattern: '^(|arn:[a-z-]+:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]+)$'
+  CommunityDeskKey:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Shared key for the demo support desk (/desk). Empty disables the desk API.
   OperationsAlarmTopicArn:
     Type: String
     Default: ''
@@ -137,6 +142,7 @@ Resources:
           ANDROID_DELIVERY_ENABLED: !Ref AndroidDeliveryEnabled
           STATE_BUCKET: !Ref RegionalState
           INSTALLATION_TABLE: !If [ConfigureSelfRegistration, !Ref Installations, '']
+          COMMUNITY_DESK_KEY: !Ref CommunityDeskKey
       Policies:
         - AWSSecretsManagerGetSecretValuePolicy:
             SecretArn: !Ref LiveSecretArn
@@ -148,6 +154,9 @@ Resources:
                 - !Sub '${RegionalState.Arn}/subscriptions/*'
             - Effect: Allow
               Action: [s3:GetObject, s3:PutObject]
+              Resource: !Sub '${RegionalState.Arn}/reports/*'
+            - Effect: Allow
+              Action: [s3:GetObject, s3:PutObject]
               Resource: !Sub '${RegionalState.Arn}/activity-updates/*'
             - Effect: Allow
               Action: s3:ListBucket
@@ -156,10 +165,28 @@ Resources:
           - ConfigureSelfRegistration
           - Statement:
               - Effect: Allow
-                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem]
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query]
                 Resource: !GetAtt Installations.Arn
           - !Ref AWS::NoValue
       Events:
+        Family:
+          Type: HttpApi
+          Properties: {ApiId: !Ref LiveRegistrationApi, Path: /v2/family, Method: ANY}
+        FamilyRoutes:
+          Type: HttpApi
+          Properties: {ApiId: !Ref LiveRegistrationApi, Path: '/v2/family/{proxy+}', Method: ANY}
+        Reports:
+          Type: HttpApi
+          Properties: {ApiId: !Ref LiveRegistrationApi, Path: /v2/reports, Method: ANY}
+        ReportRoutes:
+          Type: HttpApi
+          Properties: {ApiId: !Ref LiveRegistrationApi, Path: '/v2/reports/{proxy+}', Method: ANY}
+        Desk:
+          Type: HttpApi
+          Properties: {ApiId: !Ref LiveRegistrationApi, Path: /desk, Method: GET}
+        DeskRoutes:
+          Type: HttpApi
+          Properties: {ApiId: !Ref LiveRegistrationApi, Path: '/desk/{proxy+}', Method: ANY}
         Enroll:
           Type: HttpApi
           Properties:
@@ -320,6 +347,10 @@ Resources:
             Prefix: activity-updates/
             Status: Enabled
             ExpirationInDays: 1
+          - Id: ExpireReportPhotos
+            Prefix: reports/
+            Status: Enabled
+            ExpirationInDays: 8
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         IgnorePublicAcls: true

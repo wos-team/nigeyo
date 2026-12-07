@@ -3,33 +3,33 @@
   "languages": [
     {
       "languageId": "en",
-      "packageVersion": 9,
+      "packageVersion": 10,
       "nativeName": "English",
       "displayName": "English",
       "direction": "ltr",
       "file": "en.json",
-      "bytes": 29370,
-      "sha256": "a10ab02b4539517396265bbd8dbb27e874d9f61b7d8f64c029c426749411c7c5"
+      "bytes": 46563,
+      "sha256": "1548b31718e19821abeac1a9e0bde65f23af72bcc1644841ac1c8e8a61174f8d"
     },
     {
       "languageId": "ja",
-      "packageVersion": 9,
+      "packageVersion": 10,
       "nativeName": "日本語",
       "displayName": "Japanese",
       "direction": "ltr",
       "file": "ja.json",
-      "bytes": 34315,
-      "sha256": "896616953f58b072ada8650285ff4c1ef8dacad21b0f9cb01a42027394db5f8e"
+      "bytes": 54516,
+      "sha256": "409a73d50caaa48a066f25358cdef8554fa1a49e7e0067ba5b4408dfe9110ecf"
     },
     {
       "languageId": "ko",
-      "packageVersion": 9,
+      "packageVersion": 10,
       "nativeName": "한국어",
       "displayName": "Korean",
       "direction": "ltr",
       "file": "ko.json",
-      "bytes": 33060,
-      "sha256": "617116834c2f96eadb9815279bf3e391928e04a7cc21efdc60f64fcf32bb3b6b"
+      "bytes": 52252,
+      "sha256": "7e04cf83305d57e38fa124d1ca0f2e12c510d3f843409cbe5f30fbf845c867dc"
     }
   ]
 }

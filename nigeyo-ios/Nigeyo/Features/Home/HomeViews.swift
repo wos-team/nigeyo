@@ -21,6 +21,21 @@ struct HomeFlow: View {
                     case .privacy: PrivacyView()
                     case .deleteData: DeleteDataView()
                     case .diagnostics: DiagnosticsView()
+                    case .hazardGuides: HazardGuideListView()
+                    case .hazardGuide(let hazard): HazardGuideView(hazard: hazard)
+                    case .helpCards: HelpCardsView()
+                    case .helpQR: HelpQRView()
+                    case .disasterMap: DisasterMapView()
+                    case .offlineMaps: OfflineMapsView()
+                    case .family: FamilyView()
+                    case .familyCode: FamilyCodeView()
+                    case .familyInvite(let group): FamilyInviteView(groupId: group)
+                    case .familyMeeting(let group): FamilyMeetingView(groupId: group)
+                    case .familyMap: FamilyMapView()
+                    case .familyAlert(let id): FamilyAlertView(alertId: id)
+                    case .sos: SOSView()
+                    case .reports: ReportsView()
+                    case .newReport: NewReportView()
                     }
                 }
         }
@@ -66,8 +81,21 @@ struct HomeView: View {
             RowCard(title: t["home.feltShaking"], subtitle: t["home.feltShakingBody"], accessory: .external) {
                 Task { await model.startManual() }
             }
-            Eyebrow(t["home.savedPlaces"]).padding(.top, 4)
+            ForEach(model.community.snapshot?.alerts ?? []) { alert in
+                RowCard(icon: "exclamationmark.triangle.fill", title: t("home.alert", ["name": alert.displayName(t)]),
+                        subtitle: t["home.alertBody"], background: .orangeSoft) { model.homePath.append(.familyAlert(alert.id)) }
+            }
+            Eyebrow(t["home.sectionNow"]).padding(.top, 4)
+            RowCard(icon: "sos", title: t["home.sos"], subtitle: t["home.sosBody"], background: .orangeSoft) { model.homePath.append(.sos) }
+            RowCard(icon: "person.2.fill", title: t["home.family"], subtitle: t["home.familyBody"]) { model.homePath.append(.family) }
+            RowCard(icon: "book.fill", title: t["home.guides"], subtitle: t["home.guidesBody"]) { model.homePath.append(.hazardGuides) }
+            Eyebrow(t["home.sectionPrepare"]).padding(.top, 4)
+            RowCard(icon: "map.fill", title: t["home.map"], subtitle: t["home.mapBody"]) { model.homePath.append(.disasterMap) }
             RowCard(title: t["home.destinations"], subtitle: t["home.destinationsBody"]) { model.homePath.append(.savedPlaces) }
+            RowCard(icon: "arrow.down.circle.fill", title: t["home.offline"], subtitle: t["home.offlineMapsBody"]) { model.homePath.append(.offlineMaps) }
+            RowCard(icon: "rectangle.portrait.on.rectangle.portrait.fill", title: t["home.help"], subtitle: t["home.helpBody"]) { model.homePath.append(.helpCards) }
+            Eyebrow(t["home.sectionShare"]).padding(.top, 4)
+            RowCard(icon: "camera.fill", title: t["home.reports"], subtitle: t["home.reportsBody"]) { model.homePath.append(.reports) }
             NoteCard(title: t["home.offlineTitle"], message: t["home.offlineBody"])
         } actions: {
             HStack(spacing: 4) {
@@ -81,6 +109,7 @@ struct HomeView: View {
             }
             .frame(maxWidth: .infinity)
         }
+        .task { await model.community.refreshIfConfigured() }
     }
 }
 

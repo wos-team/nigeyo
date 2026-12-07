@@ -48,7 +48,7 @@ extension View {
 // MARK: - Buttons (Figma Nigeyo/Button: 44pt minimum, main actions 56pt)
 
 enum NButtonStyleKind {
-    case primary, accent, secondary, destructive, disabled
+    case primary, accent, secondary, destructive, danger, disabled
 }
 
 struct NButtonStyle: ButtonStyle {
@@ -60,6 +60,7 @@ struct NButtonStyle: ButtonStyle {
         case .accent: (.orange, .ink)
         case .secondary: (.white, .ink)
         case .destructive: (.orangeSoft, .danger)
+        case .danger: (.danger, .white)
         case .disabled: (.line, .muted)
         }
         configuration.label
@@ -279,19 +280,7 @@ struct Screen<Content: View, Actions: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             if navTitle != nil || onBack != nil {
-                HStack(spacing: 12) {
-                    if let onBack {
-                        Button(action: onBack) {
-                            Image(systemName: "chevron.left").nFont(17, .semibold).foregroundStyle(Color.ink).frame(width: 44, height: 44)
-                        }
-                        .accessibilityLabel(Text(verbatim: "Back"))
-                    }
-                    if let navTitle { Text(navTitle).nFont(15, .bold).foregroundStyle(Color.ink) }
-                    Spacer()
-                    if let counter { Text(counter).nFont(12).foregroundStyle(Color.muted) }
-                }
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
+                NavHeader(navTitle: navTitle, counter: counter, onBack: onBack)
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) { content }
@@ -300,6 +289,7 @@ struct Screen<Content: View, Actions: View>: View {
                     .padding(.bottom, 16)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
             VStack(spacing: 12) { actions }
                 .padding(.horizontal, 24)
                 .padding(.top, 12)
@@ -307,6 +297,135 @@ struct Screen<Content: View, Actions: View>: View {
         }
         .background(background.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
+/// Back chevron + title row shared by `Screen` and full-bleed screens such as the map.
+struct NavHeader<Trailing: View>: View {
+    var navTitle: String?
+    var counter: String? = nil
+    var onBack: (() -> Void)?
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if let onBack {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.left").nFont(17, .semibold).foregroundStyle(Color.ink).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(Text(verbatim: "Back"))
+            }
+            if let navTitle { Text(navTitle).nFont(15, .bold).foregroundStyle(Color.ink) }
+            Spacer()
+            if let counter { Text(counter).nFont(12).foregroundStyle(Color.muted) }
+            trailing
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 44)
+    }
+}
+
+extension NavHeader where Trailing == EmptyView {
+    init(navTitle: String?, counter: String? = nil, onBack: (() -> Void)?) {
+        self.init(navTitle: navTitle, counter: counter, onBack: onBack) { EmptyView() }
+    }
+}
+
+/// Selectable capsule (map layers, filters, report types).
+struct Chip: View {
+    var title: String
+    var icon: String? = nil
+    var selected: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let icon { Image(systemName: icon).nFont(12, .semibold) }
+                Text(title).nFont(13, .bold)
+            }
+            .foregroundStyle(selected ? Color.white : Color.ink)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 36)
+            .background(selected ? Color.ink : Color.white, in: Capsule())
+            .overlay { if !selected { Capsule().strokeBorder(Color.line, lineWidth: 1) } }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Square-ish grid tile with an SF Symbol or a pictogram (help needs, report types).
+struct Tile: View {
+    var title: String
+    var symbol: String? = nil
+    var pictogram: String? = nil
+    var selected = false
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 10) {
+                if let pictogram { Pictogram(name: pictogram, size: 44) }
+                else if let symbol { Image(systemName: symbol).font(.system(size: 26, weight: .semibold)).foregroundStyle(Color.ink).frame(height: 32) }
+                Text(title).nFont(14, .bold).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
+            .background(selected ? Color.orangeSoft : Color.white, in: RoundedRectangle(cornerRadius: Radius.card))
+            .overlay { if selected { RoundedRectangle(cornerRadius: Radius.card).strokeBorder(Color.orange, lineWidth: 2) } }
+            .overlay(alignment: .topTrailing) {
+                if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.orange).padding(10).accessibilityHidden(true) }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: Radius.card))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// RowCard with a pictogram on the left (hazard guide entries).
+struct PictogramRow: View {
+    var pictogram: String
+    var title: String
+    var subtitle: String?
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Pictogram(name: pictogram, size: 52)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).nFont(17, .bold).foregroundStyle(Color.ink)
+                    if let subtitle { Text(subtitle).nFont(12).foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right").foregroundStyle(Color.muted).accessibilityHidden(true)
+            }
+            .padding(16)
+            .background(Color.white, in: RoundedRectangle(cornerRadius: Radius.card))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.card))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Single-line text field in card style.
+struct NTextField: View {
+    var placeholder: String
+    @Binding var text: String
+    var axis: Axis = .horizontal
+
+    var body: some View {
+        TextField(placeholder, text: $text, axis: axis)
+            .nFont(16).foregroundStyle(Color.ink)
+            .padding(.horizontal, 16).padding(.vertical, 14)
+            .frame(minHeight: 52)
+            .background(Color.white, in: RoundedRectangle(cornerRadius: Radius.button))
+            .overlay { RoundedRectangle(cornerRadius: Radius.button).strokeBorder(Color.line, lineWidth: 1) }
     }
 }
 

@@ -18,6 +18,13 @@ const COLUMNS = {
   notes: '備考',
 };
 
+// Bit per GSI hazard column; the app reads them as `hazardFlags` (EvacuationSite.HazardKind).
+// Older CSVs without a column simply leave that bit unset.
+export const HAZARD_BITS = {
+  flood: ['洪水', 1], landslide: ['崖崩れ、土石流及び地滑り', 2], stormSurge: ['高潮', 4], earthquake: ['地震', 8],
+  tsunami: ['津波', 16], largeFire: ['大規模な火事', 32], inlandFlood: ['内水氾濫', 64], volcano: ['火山現象', 128],
+};
+
 export function decodeCsv(buffer, encoding = 'utf-8') {
   const text = new TextDecoder(encoding === 'shift_jis' ? 'shift_jis' : 'utf-8', { fatal: true }).decode(buffer);
   return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
@@ -34,7 +41,8 @@ export function convertRows(rows) {
     if (i < 0) throw new Error(`missing-column:${name}`);
     index[key] = i;
   }
-  const excluded = { missingName: 0, invalidCoordinate: 0, noEarthquakeOrTsunami: 0, duplicate: 0 };
+  const hazardIndex = Object.values(HAZARD_BITS).map(([name, bit]) => [header.indexOf(name), bit]).filter(([i]) => i >= 0);
+  const excluded = { missingName: 0, invalidCoordinate: 0, noHazard: 0, duplicate: 0 };
   const byId = new Map();
   for (const row of rows.slice(1)) {
     const get = (k) => (row[index[k]] ?? '').trim();
@@ -50,12 +58,13 @@ export function convertRows(rows) {
     }
     const supportsEarthquake = supported(get('earthquake'));
     const supportsTsunami = supported(get('tsunami'));
-    // Sites certified for neither hazard can never be offered by this app.
-    if (!supportsEarthquake && !supportsTsunami) { excluded.noEarthquakeOrTsunami++; continue; }
+    const hazardFlags = hazardIndex.reduce((flags, [i, bit]) => (supported(row[i]) ? flags | bit : flags), 0);
+    // Sites certified for no hazard at all can never be offered by this app.
+    if (!hazardFlags) { excluded.noHazard++; continue; }
     const municipality = get('municipality');
     const commonId = get('commonId');
     const id = commonId ? `gsi:${commonId}` : `gsi:sha256:${sha256(`${municipality}\u0000${name}\u0000${latRaw}\u0000${lonRaw}`)}`;
-    const record = { id, name, address: get('address'), municipality, latitude: lat, longitude: lon, supportsEarthquake, supportsTsunami, notes: get('notes') || null };
+    const record = { id, name, address: get('address'), municipality, latitude: lat, longitude: lon, supportsEarthquake, supportsTsunami, hazardFlags, notes: get('notes') || null };
     const existing = byId.get(id);
     if (existing) {
       if (JSON.stringify(existing) !== JSON.stringify(record)) throw new Error(`conflicting-duplicate:${id}`);

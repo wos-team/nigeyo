@@ -340,11 +340,15 @@ test('evacuation import: column names, flags, exclusions, stable hash id, confli
     ['5', 'E5', '宮城県仙台市', 'E', '住所E', '1', '', '200', '140.9', '']];
   const { sites, excluded } = convertRows(rows);
   assert.equal(sites.length, 2);
-  assert.deepEqual(excluded, { missingName: 1, invalidCoordinate: 1, noEarthquakeOrTsunami: 1, duplicate: 0 });
+  assert.deepEqual(excluded, { missingName: 1, invalidCoordinate: 1, noHazard: 1, duplicate: 0 });
   const b = sites.find((s) => s.name === 'B高台');
   assert.match(b.id, /^gsi:sha256:[0-9a-f]{64}$/);
   assert.equal(b.supportsTsunami, true);
   assert.equal(b.supportsEarthquake, false);
   assert.throws(() => convertRows([header, rows[1], ['9', 'E1', '宮城県仙台市', 'A公園', '別住所', '1', '', '38.1', '140.8', '']]), /conflicting-duplicate/);
   assert.equal(convertRows([header, rows[1], rows[1]]).excluded.duplicate, 1);
+  assert.equal(b.hazardFlags, 16);
+  const wide = ['NO', '共通ID', '都道府県名及び市町村名', '施設・場所名', '住所', '洪水', '崖崩れ、土石流及び地滑り', '地震', '津波', '緯度', '経度', '備考'];
+  const floodOnly = convertRows([wide, ['1', 'F1', '岐阜県', 'F', '住所F', '1', '1', '', '', '35.4', '136.7', '']]).sites[0];
+  assert.deepEqual([floodOnly.hazardFlags, floodOnly.supportsEarthquake, floodOnly.supportsTsunami], [3, false, false]);
 });

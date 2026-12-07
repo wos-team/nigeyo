@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>nigeyo 支援窓口（デモ）</title>
+  <link rel="stylesheet" href="/desk/desk.css">
+  <script src="/desk/desk.js" defer></script>
+</head>
+<body>
+  <header>
+    <div>
+      <p class="eyebrow">DEMO / デモ</p>
+      <h1>nigeyo 支援窓口</h1>
+      <p class="muted">SOSと住民の被害報告を受け付けるデモ画面です。実際の機関とは接続していません。</p>
+    </div>
+    <form id="login">
+      <input id="key" type="password" autocomplete="off" placeholder="窓口キー" aria-label="窓口キー">
+      <button type="submit">接続</button>
+    </form>
+  </header>
+  <main>
+    <section>
+      <h2>SOS <span id="sos-count" class="badge"></span></h2>
+      <div id="sos" class="list"><p class="muted">窓口キーを入力してください。</p></div>
+    </section>
+    <section>
+      <h2>被害報告 <span id="report-count" class="badge"></span></h2>
+      <div id="reports" class="list"></div>
+    </section>
+  </main>
+  <dialog id="photo"><img alt="報告写真"><button type="button" id="close-photo">閉じる</button></dialog>
+</body>
+</html>

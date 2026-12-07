@@ -14,7 +14,8 @@
     "evacuation:import": "node scripts/import-evacuation-sites.mjs",
     "shortcuts:build": "node scripts/build-shortcuts.mjs",
     "shortcuts:prepare": "node scripts/shortcuts-prepare.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs aws/community.test.mjs",
+    "community:dev": "node scripts/community-dev-server.mjs"
   },
   "dependencies": {
     "ws": "8.22.2"

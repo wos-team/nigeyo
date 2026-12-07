@@ -121,7 +121,7 @@ enum LiveNotificationRegistration {
         var credential: String
     }
 
-    private static func installationCredential(at endpoint: URL, renew: Bool = false) async throws -> String {
+    static func installationCredential(at endpoint: URL, renew: Bool = false) async throws -> String {
         if !renew, let existing = try readKeychain("credential", at: endpoint) { return existing }
         let bootstrap: String
         if let existing = try readKeychain("bootstrap", at: endpoint) {
