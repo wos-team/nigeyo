@@ -662,7 +662,7 @@
     "map.exposureNone": "예상 구역을 지나지 않습니다",
     "map.exposureChecking": "위험 구역 확인 중…",
     "map.exposurePartial": "(일부 데이터 없음)",
-    "map.routeNote": "초록색 경로가 예상 구역을 지나는 거리가 가장 짧은 길입니다. 실제 상황을 보고 판단하세요.",
+    "map.routeNote": "처음 선택된 경로(굵은 선)가 예상 구역을 지나는 거리가 가장 짧은 길입니다. 실제 상황을 보고 판단하세요.",
     "map.routeNoLayer": "지진은 구역 데이터가 없어 거리와 시간만 비교합니다.",
     "offline.nav": "지도 저장",
     "offline.eyebrow": "통신이 끊겨도",

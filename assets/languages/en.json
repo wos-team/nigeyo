@@ -662,7 +662,7 @@
     "map.exposureNone": "Avoids the hazard areas",
     "map.exposureChecking": "Checking hazard areas…",
     "map.exposurePartial": "(some data missing)",
-    "map.routeNote": "The green route spends the least distance in hazard areas. Judge by what you actually see.",
+    "map.routeNote": "The route selected first (thick line) spends the least distance in hazard areas. Judge by what you actually see.",
     "map.routeNoLayer": "Earthquakes have no area data, so only distance and time are compared.",
     "offline.nav": "Offline maps",
     "offline.eyebrow": "When the network is down",

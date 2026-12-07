@@ -8,8 +8,8 @@
       "displayName": "English",
       "direction": "ltr",
       "file": "en.json",
-      "bytes": 46563,
-      "sha256": "1548b31718e19821abeac1a9e0bde65f23af72bcc1644841ac1c8e8a61174f8d"
+      "bytes": 46585,
+      "sha256": "855e99db045b050a2f04be43fa23e7668e478fa1b503359b79b4aaf9d6526fa2"
     },
     {
       "languageId": "ja",
@@ -18,8 +18,8 @@
       "displayName": "Japanese",
       "direction": "ltr",
       "file": "ja.json",
-      "bytes": 54516,
-      "sha256": "409a73d50caaa48a066f25358cdef8554fa1a49e7e0067ba5b4408dfe9110ecf"
+      "bytes": 54549,
+      "sha256": "e2a4c4ee8dc6b133df73c17bec0f43d80f4816aa6d59e32416576c25a94a6868"
     },
     {
       "languageId": "ko",
@@ -28,8 +28,8 @@
       "displayName": "Korean",
       "direction": "ltr",
       "file": "ko.json",
-      "bytes": 52252,
-      "sha256": "7e04cf83305d57e38fa124d1ca0f2e12c510d3f843409cbe5f30fbf845c867dc"
+      "bytes": 52271,
+      "sha256": "4c0cce4275f41aecbf1a6f7d992f422c5badf0b7f70efa3551415e06b9eb6298"
     }
   ]
 }

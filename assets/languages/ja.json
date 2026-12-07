@@ -662,7 +662,7 @@
     "map.exposureNone": "想定区域を通りません",
     "map.exposureChecking": "危険区域を確認中…",
     "map.exposurePartial": "（一部データ未取得）",
-    "map.routeNote": "緑の経路が、想定区域を通る距離が最も短い道です。実際の状況を見て判断してください。",
+    "map.routeNote": "最初に選ばれている経路（太線）が、想定区域を通る距離が最も短い道です。実際の状況を見て判断してください。",
     "map.routeNoLayer": "地震は区域データがないため、距離と時間だけを比べています。",
     "offline.nav": "地図を保存",
     "offline.eyebrow": "通信が途切れても",

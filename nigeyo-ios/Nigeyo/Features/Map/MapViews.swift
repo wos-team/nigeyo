@@ -494,7 +494,7 @@ struct OfflineMapsView: View {
             Eyebrow(t["offline.saveEyebrow"]).padding(.top, 8)
             ForEach(candidates(t), id: \.name) { c in
                 RowCard(icon: "arrow.down.circle.fill", title: c.name, subtitle: t("offline.areaBody", ["distance": t.distance(Self.radius)])) {
-                    start(name: c.name, center: c.center)
+                    start(c)
                 }
                 .disabled(progress != nil)
             }
@@ -509,8 +509,8 @@ struct OfflineMapsView: View {
             if !packs.isEmpty {
                 Eyebrow(t["offline.savedEyebrow"]).padding(.top, 8)
                 ForEach(packs) { pack in
-                    RowCard(icon: "checkmark.circle.fill", title: pack.name,
-                            subtitle: t("offline.savedBody", ["date": pack.savedAt.formatted(date: .abbreviated, time: .shortened), "tiles": String(pack.tiles)]),
+                    RowCard(icon: "checkmark.circle.fill", title: pack.title(t),
+                            subtitle: t("offline.savedBody", ["date": pack.savedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(t.locale)), "tiles": String(pack.tiles)]),
                             accessory: .none) {}
                 }
                 Footnote(t("offline.size", ["size": ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)]))
@@ -537,24 +537,25 @@ struct OfflineMapsView: View {
 
     static let radius = 2_000.0
 
-    private struct Candidate { var name: String; var center: CLLocationCoordinate2D? }
+    private struct Candidate { var name: String; var key: String; var site: String?; var center: CLLocationCoordinate2D? }
 
     /// Current location plus the sites saved for home / university (the places people actually need offline).
     private func candidates(_ t: Strings) -> [Candidate] {
-        var list = [Candidate(name: t["offline.here"], center: nil)]
+        var list = [Candidate(name: t["offline.here"], key: "offline.here", center: nil)]
         for place in [PlaceContext.home, .university] {
             if let site = model.savedDestination(place: place, hazard: .earthquake)?.site {
-                list.append(Candidate(name: t(place == .home ? "offline.aroundHome" : "offline.aroundUniversity", ["site": site.name]), center: site.coordinate))
+                let key = place == .home ? "offline.aroundHome" : "offline.aroundUniversity"
+                list.append(Candidate(name: t(key, ["site": site.name]), key: key, site: site.name, center: site.coordinate))
             }
         }
         return list
     }
 
-    private func start(name: String, center: CLLocationCoordinate2D?) {
+    private func start(_ c: Candidate) {
         failedTiles = 0
         download = Task {
             let point: CLLocationCoordinate2D
-            if let center { point = center } else {
+            if let center = c.center { point = center } else {
                 let c = await currentCoordinate(model)
                 point = .init(latitude: c.latitude, longitude: c.longitude)
             }
@@ -563,8 +564,8 @@ struct OfflineMapsView: View {
             bytes = TileStore.sizeOnDisk()
             guard !Task.isCancelled else { return }
             failedTiles = result.failed
-            var all = OfflinePack.saved.filter { $0.name != name }
-            all.insert(OfflinePack(id: UUID().uuidString, name: name, latitude: point.latitude, longitude: point.longitude,
+            var all = OfflinePack.saved.filter { $0.name != c.name && !($0.key == c.key && $0.site == c.site) }
+            all.insert(OfflinePack(id: UUID().uuidString, name: c.name, key: c.key, site: c.site, latitude: point.latitude, longitude: point.longitude,
                                    radius: Self.radius, tiles: result.total - result.failed, savedAt: Date()), at: 0)
             OfflinePack.saved = all
             packs = all

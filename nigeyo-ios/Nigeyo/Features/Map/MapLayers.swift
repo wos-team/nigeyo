@@ -216,12 +216,16 @@ actor HazardSampler {
 struct OfflinePack: Codable, Identifiable, Equatable {
     var id: String
     var name: String
+    /// Label key + site name, so the title follows the current language (name is the fallback for older packs).
+    var key: String?
+    var site: String?
     var latitude: Double
     var longitude: Double
     var radius: Double
     var tiles: Int
     var savedAt: Date
     var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
+    func title(_ t: Strings) -> String { key.map { t($0, ["site": site ?? ""]) } ?? name }
 
     static let zooms = 12...16
     static let sources = [TileSource.base] + MapHazard.allCases.flatMap(\.sources)
