@@ -9,3 +9,6 @@ xcuserdata/
 DerivedData/
 .aws-sam/
 *.p8
+
+# /brag launch videos and render tooling
+brag-output/
